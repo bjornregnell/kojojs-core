@@ -14,7 +14,6 @@ import scala.concurrent.duration._
 import scala.tools.nsc.io.AbstractFile
 import scalafiddle.compiler.cache._
 import scalafiddle.shared.ExtLib
-import scalaz.concurrent.Task
 
 class JarEntryIRFile(outerPath: String, val relativePath: String)
     extends MemVirtualSerializedScalaJSIRFile(s"$outerPath:$relativePath")
@@ -80,55 +79,40 @@ class LibraryManager(val depLibs: Seq[ExtLib]) {
     jarFiles ++ bootFiles
   }
 
-  import coursier._
-  def loadCoursier(libs: Seq[ExtLib]) = {
-    import scalaz._
+  import coursier.{Dependency, Fetch, LocalRepositories, Module, ModuleName, Organization, Repositories}
 
+  private def toDependency(lib: ExtLib): Dependency = {
+    val exclusions = Set(
+      (Organization("org.scala-lang"), ModuleName("scala-reflect")),
+      (Organization("org.scala-lang"), ModuleName("scala-library")),
+      (Organization("org.scala-js"), ModuleName(s"scalajs-library_${Config.scalaMainVersion}")),
+      (Organization("org.scala-js"), ModuleName(s"scalajs-test-interface_${Config.scalaMainVersion}"))
+    )
+    val artifact =
+      if (lib.compileTimeOnly) s"${lib.artifact}_${Config.scalaMainVersion}" else lib.artifact + sjsVersion
+    Dependency(Module(Organization(lib.group), ModuleName(artifact)), lib.version).withExclusions(exclusions)
+  }
+
+  /** A resolved jar, without the exclusions etc of the Dependency it came from */
+  case class ResolvedLib(module: Module, version: String)
+
+  def loadCoursier(libs: Seq[ExtLib]) = {
     log.debug(s"Loading: $libs")
 
-    val repositories = Seq(
-      Cache.ivy2Local,
-      MavenRepository("https://repo1.maven.org/maven2")
-    )
-    val exclusions = Set(
-      ("org.scala-lang", "scala-reflect"),
-      ("org.scala-lang", "scala-library"),
-      ("org.scala-js", s"scalajs-library_${Config.scalaMainVersion}"),
-      ("org.scala-js", s"scalajs-test-interface_${Config.scalaMainVersion}")
-    )
-    val results = Task
-      .gatherUnordered(libs.map { lib =>
-        val dep = lib match {
-          case ExtLib(group, artifact, version, false) =>
-            Dependency(Module(group, artifact + sjsVersion), lib.version, exclusions = exclusions)
-          case ExtLib(group, artifact, version, true) =>
-            Dependency(Module(group, s"${artifact}_${Config.scalaMainVersion}"), lib.version, exclusions = exclusions)
-        }
-        val start = Resolution(Set(dep))
-        val fetch = Fetch.from(repositories, Cache.fetch())
-        start.process.run(fetch).map(res => (lib, res))
-      })
-      .unsafePerformSync
-    results.foreach {
-      case (lib, r) =>
-        val root = r.rootDependencies.head
-        if (r.metadataErrors.nonEmpty) {
-          log.error(r.metadataErrors.toString)
-        }
-        log.debug(s"Deps for ${root.moduleVersion}: ${r.minDependencies.size}")
-        r.minDependencies.foreach { dep =>
-          // log.debug(s"   ${dep.moduleVersion}")
-        }
-    }
-    val depArts = results.flatMap(_._2.dependencyArtifacts).distinct
-
-    val jars =
-      Task.gatherUnordered(depArts.map(da => Cache.file(da._2).map(f => (da._1, f.toPath)).run)).unsafePerformSync.collect {
-        case \/-((dep, path)) if path.toString.endsWith("jar") =>
-          (dep, path.toString, new FileInputStream(path.toFile))
-        case -\/(error) =>
-          throw new Exception(s"Unable to load a library: ${error.describe}")
+    // resolve each library separately, conflicts between libraries are handled in resolveDeps
+    val results: Seq[(ExtLib, Seq[(ResolvedLib, File)])] = libs.map { lib =>
+      val result = Fetch()
+        .withRepositories(Seq(LocalRepositories.ivy2Local, Repositories.central))
+        .addDependencies(toDependency(lib))
+        .runResult()
+      val jars = result.detailedArtifacts.collect {
+        case (dep, _, _, file) if file.getName.endsWith(".jar") => (ResolvedLib(dep.module, dep.version), file)
       }
+      log.debug(s"Deps for $lib: ${jars.size}")
+      lib -> jars
+    }
+
+    val jars = results.flatMap(_._2).distinct.map { case (dep, file) => (dep, file.toString, new FileInputStream(file)) }
 
     // acquire an exclusive lock to prevent others from updating the FFS at the same time
     Paths.get(Config.libCache).toFile.mkdirs()
@@ -157,10 +141,8 @@ class LibraryManager(val depLibs: Seq[ExtLib]) {
 
       val commonLibs = commonJars.map { case (jar, _) => jar -> commonJarFlatFiles(jar) }
       val extLibMap = results.map {
-        case (lib, resolution) =>
-          (lib,
-           resolution.minDependencies.flatMap(dep =>
-             jarFlatFiles.find(_._1.moduleVersion == dep.moduleVersion).map(ff => (dep, ff._2))))
+        case (lib, deps) =>
+          (lib, deps.flatMap { case (dep, _) => jarFlatFiles.find(_._1 == dep) }.distinct)
       }.toMap
 
       (commonLibs, extLibMap, ffs)
@@ -170,7 +152,7 @@ class LibraryManager(val depLibs: Seq[ExtLib]) {
     }
   }
 
-  def resolveDeps(deps: Seq[Dependency]): Seq[Dependency] = {
+  def resolveDeps(deps: Seq[ResolvedLib]): Seq[ResolvedLib] = {
     deps
       .groupBy(_.module)
       .map {

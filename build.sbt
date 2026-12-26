@@ -77,12 +77,23 @@ lazy val compilerServer = project
       "org.scala-lang.modules" %% "scala-async"     % versions.async % "provided",
       "com.lihaoyi"            %% "scalatags"       % versions.scalatags,
       "com.lihaoyi"            %% "upickle"         % versions.upickle,
+      // the plain closure-compiler jar has old copies of guava, protobuf and gson inside
+      "com.google.javascript"  % "closure-compiler-unshaded" % versions.closure,
       "io.get-coursier"        %% "coursier"        % versions.coursier,
-      "io.get-coursier"        %% "coursier-cache"  % versions.coursier,
       "org.apache.maven"       % "maven-artifact"   % "3.3.9",
       "org.xerial.snappy"      % "snappy-java"      % "1.1.10.9",
       "org.xerial.larray"      %% "larray"          % "0.4.0"
     ) ++ kamon ++ akka ++ logging,
+    excludeDependencies ++= Seq(
+      SbtExclusionRule("com.google.javascript", "closure-compiler"),
+      // only for unpacking archives with coursier, which isn't done here
+      SbtExclusionRule("io.airlift", "aircompressor")
+    ),
+    // the compiler has code inlined from exactly this version of the library, coursier asks for a newer one
+    dependencyOverrides ++= Set(
+      "org.scala-lang" % "scala-library" % scalaVersion.value,
+      "org.scala-lang" % "scala-reflect" % scalaVersion.value
+    ),
     (resources in Compile) ++= {
       (managedClasspath in (runtime, Compile)).value.map(_.data) ++ Seq(
         (packageBin in (page, Compile)).value

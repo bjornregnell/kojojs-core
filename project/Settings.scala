@@ -27,9 +27,11 @@ object Settings {
     val dom           = "0.9.8"
     val scalatags     = "0.6.7"
     val async         = "0.9.7"
-    val coursier      = "1.0.3"
+    val coursier      = "2.1.24"
     val kamon         = "0.6.7"
     val base64        = "0.2.4"
+    // the version that scalajs-tools depends on
+    val closure       = "v20190513"
   }
 
   val kamon = Seq(
@@ -56,6 +58,8 @@ object Settings {
     "com.fasterxml.jackson.core" % "jackson-core"        % "2.18.13",
     "com.fasterxml.jackson.core" % "jackson-databind"    % "2.18.13",
     "com.google.code.gson"       % "gson"                % "2.8.9",
+    "com.google.guava"           % "guava"               % "33.7.2-jre",
+    "com.google.protobuf"        % "protobuf-java"       % "3.25.9",
     "org.codehaus.plexus"        % "plexus-utils"        % "3.6.1"
   )
 }
