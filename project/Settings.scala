@@ -20,7 +20,7 @@ object Settings {
     val scalatest     = "3.0.3"
     val macroParadise = "2.1.0"
     val kindProjector = "0.9.6"
-    val akka          = "2.5.12"
+    val akka          = "2.5.16"
     val akkaHttp      = "10.1.1"
     val upickle       = "0.4.4"
     val ace           = "1.2.2"
@@ -46,6 +46,16 @@ object Settings {
 
   val logging = Seq(
     "net.logstash.logback" % "logstash-logback-encoder" % "5.0",
-    "ch.qos.logback"       % "logback-classic"          % "1.2.3"
+    "ch.qos.logback"       % "logback-classic"          % "1.2.13"
+  )
+
+  /** Fixed versions of vulnerable transitive dependencies */
+  val securityOverrides = Set(
+    "ch.qos.logback"             % "logback-core"        % "1.2.13",
+    "com.fasterxml.jackson.core" % "jackson-annotations" % "2.18.13",
+    "com.fasterxml.jackson.core" % "jackson-core"        % "2.18.13",
+    "com.fasterxml.jackson.core" % "jackson-databind"    % "2.18.13",
+    "com.google.code.gson"       % "gson"                % "2.8.9",
+    "org.codehaus.plexus"        % "plexus-utils"        % "3.6.1"
   )
 }

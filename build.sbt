@@ -9,6 +9,7 @@ val commonSettings = Seq(
   scalacOptions := scalacArgs,
   scalaVersion := "2.12.10",
   version := versions.fiddle,
+  dependencyOverrides ++= securityOverrides,
   libraryDependencies ++= Seq(
     )
 )
@@ -79,7 +80,7 @@ lazy val compilerServer = project
       "io.get-coursier"        %% "coursier"        % versions.coursier,
       "io.get-coursier"        %% "coursier-cache"  % versions.coursier,
       "org.apache.maven"       % "maven-artifact"   % "3.3.9",
-      "org.xerial.snappy"      % "snappy-java"      % "1.1.2.6",
+      "org.xerial.snappy"      % "snappy-java"      % "1.1.10.9",
       "org.xerial.larray"      %% "larray"          % "0.4.0"
     ) ++ kamon ++ akka ++ logging,
     (resources in Compile) ++= {
