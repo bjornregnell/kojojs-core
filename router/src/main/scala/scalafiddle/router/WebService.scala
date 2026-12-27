@@ -230,7 +230,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
           cors {
             parameterMap { paramMap =>
               withSizeLimit(64 * 1024) {
-                extractClientIP { clientIP =>
+                VisitorAddress.extract(Config.proxies) { clientIP =>
                   extractRequest { request =>
                     complete {
                       request.entity.toStrict(5.seconds).flatMap { entity =>
@@ -279,7 +279,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
           cors {
             parameterMap { paramMap =>
               withSizeLimit(64 * 1024) {
-                extractClientIP { clientIP =>
+                VisitorAddress.extract(Config.proxies) { clientIP =>
                   extractRequest { request =>
                     complete {
                       request.entity.toStrict(5.seconds).flatMap { entity =>
@@ -334,7 +334,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
           handleRejections(CorsDirectives.corsRejectionHandler) {
             cors {
               parameterMap { paramMap =>
-                extractClientIP { clientIP =>
+                VisitorAddress.extract(Config.proxies) { clientIP =>
                   complete {
                     val source = decodeSource(paramMap("source"))
                     cachedCompile(source, paramMap, clientIP)
@@ -348,7 +348,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
             cors {
               parameterMap { paramMap =>
                 withSizeLimit(64 * 1024) {
-                  extractClientIP { clientIP =>
+                  VisitorAddress.extract(Config.proxies) { clientIP =>
                     extractRequest { request =>
                       complete {
                         request.entity.toStrict(5.seconds).flatMap { entity =>
