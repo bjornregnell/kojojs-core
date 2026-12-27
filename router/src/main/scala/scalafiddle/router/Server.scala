@@ -8,6 +8,9 @@ import kamon.Kamon
 import scalafiddle.router.cache.FileCache
 
 object Server extends App {
+  // Read the configuration before the actor system starts its threads, so that a bad value stops the program
+  Config
+
   val system = ActorSystem()
 
   Kamon.start()
