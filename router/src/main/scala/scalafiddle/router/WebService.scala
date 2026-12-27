@@ -182,16 +182,16 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
     source
   }
 
+  private def address(clientIP: RemoteAddress) = clientIP.toOption.map(_.getHostAddress).getOrElse("unknown")
+
   def cachedCompile(source: String, paramMap: Map[String, String], clientIP: RemoteAddress): Future[HttpResponse] = {
     val sourceHash =
       MessageDigest.getInstance("SHA1").digest(source.getBytes(StandardCharsets.UTF_8)).map("%02X".format(_)).mkString
     val allParams = paramMap.updated("sourceSHA1", sourceHash).updated("sfversion", Config.version)
     log.debug(s"Source hash: $sourceHash")
     cacheOr("compile", allParams, compileValidator, 3600 * 24 * 90) {
-      val remoteIP = clientIP.toIP.map(_.ip.getHostAddress).getOrElse("localhost")
-      log.debug(s"Compile request from $remoteIP")
       val compileId = UUID.randomUUID().toString
-      ask(compilerManager, CompilationRequest(compileId, source, clientIP.toString, paramMap("opt")))
+      ask(compilerManager, CompilationRequest(compileId, source, address(clientIP), paramMap("opt")))
         .mapTo[Either[String, CompilerResponse]]
         .map {
           case Right(response: CompilationResponse) if response.jsCode.isDefined =>
@@ -244,7 +244,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
                         val source    = entity.data.decodeString(StandardCharsets.UTF_8)
                         val compileId = UUID.randomUUID().toString
                         ask(compilerManager,
-                            CompletionRequest(compileId, source, clientIP.toString, paramMap("offset").toInt))
+                            CompletionRequest(compileId, source, address(clientIP), paramMap("offset").toInt))
                           .mapTo[Either[String, CompletionResponse]]
                           .map {
                             case Right(response: CompletionResponse) =>
@@ -311,7 +311,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
 //                          val source    = entity.data.decodeString(StandardCharsets.UTF_8)
                           val compileId = UUID.randomUUID().toString
                           ask(compilerManager,
-                              CompletionRequest(compileId, source, clientIP.toString, paramMap("offset").toInt))
+                              CompletionRequest(compileId, source, address(clientIP), paramMap("offset").toInt))
                             .mapTo[Either[String, CompletionResponse]]
                             .map {
                               case Right(response: CompletionResponse) =>
