@@ -13,7 +13,7 @@ import org.apache.pekko.http.scaladsl.model.headers.CacheDirectives.{`max-age`, 
 import org.apache.pekko.http.scaladsl.model.headers._
 import org.apache.pekko.http.scaladsl.model.ws.Message
 import org.apache.pekko.http.scaladsl.server.Directives._
-import org.apache.pekko.http.scaladsl.server.Route
+import org.apache.pekko.http.scaladsl.server.{Directive0, Route}
 import org.apache.pekko.pattern._
 import org.apache.pekko.stream.ActorMaterializer
 import org.apache.pekko.stream.scaladsl.Flow
@@ -41,6 +41,16 @@ case class CacheError(error: String) extends CacheValue
 case object NotFound extends CacheValue
 
 
+object WebService {
+
+  /** The code frame of an embedded fiddle runs programs. Keep it apart from other pages here, however it is opened. */
+  val codeFramePolicy = RawHeader("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-modals")
+
+  /** The origins of the router's own pages, as this visitor sees them. An embedded fiddle is such a page. */
+  def ownOrigins(host: Option[Host]): Seq[HttpOrigin] =
+    host.toList.flatMap(h => List(HttpOrigin("http", h), HttpOrigin("https", h)))
+}
+
 class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
   import HttpCharsets._
   import MediaTypes._
@@ -51,8 +61,11 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
   implicit val ec           = system.dispatcher
   val log                   = LoggerFactory.getLogger(getClass)
 
-  val corsSettings =
-    CorsSettings.defaultSettings.withAllowedOrigins(HttpOriginMatcher(Config.corsOrigins.map(HttpOrigin(_)): _*))
+  /** Lets pages on the configured origins, and our own, compile. */
+  val cors: Directive0 = optionalHeaderValueByType(Host).flatMap { host =>
+    val origins = Config.corsOrigins.map(HttpOrigin(_)) ++ WebService.ownOrigins(host)
+    CorsDirectives.cors(CorsSettings.defaultSettings.withAllowedOrigins(HttpOriginMatcher(origins: _*)))
+  }
 
   type ParamValidator = Map[String, Validator]
   val embedValidator: ParamValidator = Map(
@@ -198,7 +211,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
     post {
       path("compile") {
         handleRejections(CorsDirectives.corsRejectionHandler) {
-          CorsDirectives.cors(corsSettings) {
+          cors {
             parameterMap { paramMap =>
               withSizeLimit(64 * 1024) {
                 VisitorAddress.extract(Config.proxies) { clientIP =>
@@ -217,7 +230,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
         }
       } ~ path("complete") {
         handleRejections(CorsDirectives.corsRejectionHandler) {
-          CorsDirectives.cors(corsSettings) {
+          cors {
             parameterMap { paramMap =>
               withSizeLimit(64 * 1024) {
                 VisitorAddress.extract(Config.proxies) { clientIP =>
@@ -260,17 +273,20 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
             }
           }
         } ~ path("codeframe") {
-          parameterMap { paramMap =>
-            complete {
-              cacheOr("codeframe", paramMap, codeframeValidator, 3600)(
-                Future.successful(CacheResult(Static.renderCodeFrame(paramMap)))) { data =>
-                HttpResponse(entity = HttpEntity(`text/html` withCharset `UTF-8`, data))
+          // cacheOr sets the headers of its response itself, so add this one outside it
+          respondWithHeader(WebService.codeFramePolicy) {
+            parameterMap { paramMap =>
+              complete {
+                cacheOr("codeframe", paramMap, codeframeValidator, 3600)(
+                  Future.successful(CacheResult(Static.renderCodeFrame(paramMap)))) { data =>
+                  HttpResponse(entity = HttpEntity(`text/html` withCharset `UTF-8`, data))
+                }
               }
             }
           }
         } ~ path("compile") {
           handleRejections(CorsDirectives.corsRejectionHandler) {
-            CorsDirectives.cors(corsSettings) {
+            cors {
               parameterMap { paramMap =>
                 VisitorAddress.extract(Config.proxies) { clientIP =>
                   complete {
@@ -283,7 +299,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
           }
         } ~ path("complete") {
           handleRejections(CorsDirectives.corsRejectionHandler) {
-            CorsDirectives.cors(corsSettings) {
+            cors {
               parameterMap { paramMap =>
                 withSizeLimit(64 * 1024) {
                   VisitorAddress.extract(Config.proxies) { clientIP =>
@@ -316,7 +332,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
           }
         } ~ path("compileResult") {
           handleRejections(CorsDirectives.corsRejectionHandler) {
-            CorsDirectives.cors(corsSettings) {
+            cors {
               parameterMap { paramMap =>
                 complete {
                   cacheOr("compile", paramMap.updated("sfversion", Config.version), compileValidator, 3600 * 24 * 90) {
