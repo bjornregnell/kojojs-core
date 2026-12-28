@@ -20,8 +20,8 @@ object Settings {
     val scalatest     = "3.0.3"
     val macroParadise = "2.1.0"
     val kindProjector = "0.9.6"
-    val akka          = "2.5.32"
-    val akkaHttp      = "10.1.15"
+    val pekko         = "1.7.1"
+    val pekkoHttp     = "1.5.0"
     val upickle       = "0.4.4"
     val ace           = "1.2.2"
     val dom           = "0.9.8"
@@ -34,21 +34,21 @@ object Settings {
     val closure       = "v20190513"
   }
 
-  val akka = Seq(
-    "com.typesafe.akka" %% "akka-actor"  % versions.akka,
-    "com.typesafe.akka" %% "akka-stream" % versions.akka,
-    "com.typesafe.akka" %% "akka-slf4j"  % versions.akka,
-    "com.typesafe.akka" %% "akka-http"   % versions.akkaHttp
+  val pekko = Seq(
+    "org.apache.pekko" %% "pekko-actor"  % versions.pekko,
+    "org.apache.pekko" %% "pekko-stream" % versions.pekko,
+    "org.apache.pekko" %% "pekko-slf4j"  % versions.pekko,
+    "org.apache.pekko" %% "pekko-http"   % versions.pekkoHttp
   )
 
   val logging = Seq(
     "net.logstash.logback" % "logstash-logback-encoder" % "5.0",
-    "ch.qos.logback"       % "logback-classic"          % "1.2.13"
+    "ch.qos.logback"       % "logback-classic"          % "1.3.16"
   )
 
   /** Fixed versions of vulnerable transitive dependencies */
   val securityOverrides = Set(
-    "ch.qos.logback"             % "logback-core"        % "1.2.13",
+    "ch.qos.logback"             % "logback-core"        % "1.3.16",
     "com.fasterxml.jackson.core" % "jackson-annotations" % "2.18.13",
     "com.fasterxml.jackson.core" % "jackson-core"        % "2.18.13",
     "com.fasterxml.jackson.core" % "jackson-databind"    % "2.18.13",

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <configuration scan="true">
-    <jmxConfigurator />
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%d{dd-MM-yyyy} | %d{HH:mm:ss.SSS} | %-20.20thread | %-25.25logger{25} | %-5p | %m%n</pattern>

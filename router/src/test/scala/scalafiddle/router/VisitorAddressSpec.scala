@@ -2,7 +2,7 @@ package scalafiddle.router
 
 import java.net.InetAddress
 
-import akka.http.scaladsl.model.RemoteAddress
+import org.apache.pekko.http.scaladsl.model.RemoteAddress
 import org.scalatest.{Matchers, WordSpec}
 
 class VisitorAddressSpec extends WordSpec with Matchers {

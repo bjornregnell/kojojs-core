@@ -2,10 +2,10 @@ package scalafiddle.router
 
 import java.net.InetAddress
 
-import akka.http.scaladsl.model.RemoteAddress
-import akka.http.scaladsl.model.headers.{`Remote-Address`, `X-Forwarded-For`}
-import akka.http.scaladsl.server.Directive1
-import akka.http.scaladsl.server.Directives._
+import org.apache.pekko.http.scaladsl.model.RemoteAddress
+import org.apache.pekko.http.scaladsl.model.headers.{`Remote-Address`, `X-Forwarded-For`}
+import org.apache.pekko.http.scaladsl.server.Directive1
+import org.apache.pekko.http.scaladsl.server.Directives._
 
 /** The address a request comes from. Anybody can send X-Forwarded-For, so it counts only when it comes from our own proxy. */
 object VisitorAddress {

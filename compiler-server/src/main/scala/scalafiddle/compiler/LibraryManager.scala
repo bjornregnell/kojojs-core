@@ -4,8 +4,8 @@ import java.io._
 import java.nio.channels.{FileLock, OverlappingFileLockException}
 import java.nio.file.Paths
 
-import akka.actor.ActorSystem
-import akka.stream.ActorMaterializer
+import org.apache.pekko.actor.ActorSystem
+import org.apache.pekko.stream.ActorMaterializer
 import org.apache.maven.artifact.versioning.ComparableVersion
 import org.scalajs.core.tools.io.{RelativeVirtualFile, _}
 import org.slf4j.LoggerFactory
