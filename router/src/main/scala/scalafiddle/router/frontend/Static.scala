@@ -310,7 +310,7 @@ object Static {
               |        failed = true;
               |        var error = document.createElement("pre");
               |        error.className = "error";
-              |        error.textContent = "ERROR: " + ex.message + "\n" + ex.stack;
+              |        error.textContent = "ERROR: " + (ex.message || ex) + "\n" + ex.stack;
               |        panel.appendChild(error);
               |      } finally {
               |        e.source.postMessage("evalCompleted", "*");
