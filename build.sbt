@@ -84,7 +84,7 @@ lazy val compilerServer = project
       "org.apache.maven"       % "maven-artifact"   % "3.3.9",
       "org.xerial.snappy"      % "snappy-java"      % "1.1.10.9",
       "org.xerial.larray"      %% "larray"          % "0.4.0"
-    ) ++ kamon ++ akka ++ logging,
+    ) ++ akka ++ logging,
     excludeDependencies ++= Seq(
       SbtExclusionRule("com.google.javascript", "closure-compiler"),
       // only for unpacking archives with coursier, which isn't done here
@@ -173,7 +173,7 @@ lazy val router = (project in file("router"))
       "ch.megard"             %% "akka-http-cors" % "0.4.3",
       "com.typesafe.akka"     %% "akka-testkit"   % versions.akka % "test",
       "org.scalatest"         %% "scalatest"      % versions.scalatest % "test"
-    ) ++ kamon ++ akka ++ logging,
+    ) ++ akka ++ logging,
     javaOptions in reStart ++= Seq("-Xmx1g"),
     scriptClasspath := Seq("../config/") ++ scriptClasspath.value,
     resourceGenerators in Compile += Def.task {

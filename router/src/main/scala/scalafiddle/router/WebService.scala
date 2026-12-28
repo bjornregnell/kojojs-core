@@ -21,8 +21,6 @@ import akka.util.Timeout
 import ch.megard.akka.http.cors.scaladsl.model.HttpOriginMatcher
 import ch.megard.akka.http.cors.scaladsl.CorsDirectives
 import ch.megard.akka.http.cors.scaladsl.settings.CorsSettings
-import kamon.Kamon
-import kamon.metric.instrument.Counter
 import org.slf4j.LoggerFactory
 import upickle.default._
 
@@ -42,7 +40,6 @@ case class CacheError(error: String) extends CacheValue
 
 case object NotFound extends CacheValue
 
-case class CacheCounter(hit: Counter, miss: Counter, error: Counter)
 
 class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
   import HttpCharsets._
@@ -77,18 +74,6 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
     "sfversion"  -> EmptyValidator,
     "opt"        -> ListValidator("fast", "full")
   )
-
-  val cacheCounters = Seq(
-    "compile",
-    "embed",
-    "complete"
-  ).map { name =>
-    name -> CacheCounter(
-      Kamon.metrics.counter(s"$name-cache-hit"),
-      Kamon.metrics.counter(s"$name-cache-miss"),
-      Kamon.metrics.counter(s"$name-validation-error")
-    )
-  }.toMap
 
   def validateParams(params: Map[String, String], validator: ParamValidator): Option[String] = {
     params
@@ -125,7 +110,6 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
       value: => Future[CacheValue])(toResponse: Array[Byte] => HttpResponse): Future[HttpResponse] = {
     validateParams(params, validator) match {
       case Some(error) =>
-        cacheCounters.get(path).foreach { _.error.increment() }
         Future.successful(HttpResponse(StatusCodes.BadRequest, entity = error))
       case None =>
         // check cache
@@ -133,13 +117,11 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
         cache.get(hash, expiration).flatMap {
           case Some(data) =>
             log.debug(s"Cache hit on $path")
-            cacheCounters.get(path).foreach { _.hit.increment() }
             Future.successful(
               toResponse(data)
                 .withHeaders(`Cache-Control`(`max-age`(expiration)), `Content-Encoding`(HttpEncodings.gzip))
             )
           case None =>
-            cacheCounters.get(path).foreach { _.miss.increment() }
             value map {
               case CacheResult(data) =>
                 val gzipData = gzipCompress(data)

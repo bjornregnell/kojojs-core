@@ -29,16 +29,10 @@ object Settings {
     val async         = "0.9.7"
     val coursier      = "2.1.24"
     val jsoup         = "1.24.1"
-    val kamon         = "0.6.7"
     val base64        = "0.2.4"
     // the version that scalajs-tools depends on
     val closure       = "v20190513"
   }
-
-  val kamon = Seq(
-    "io.kamon" %% "kamon-core"   % versions.kamon,
-    "io.kamon" %% "kamon-statsd" % versions.kamon
-  )
 
   val akka = Seq(
     "com.typesafe.akka" %% "akka-actor"  % versions.akka,
