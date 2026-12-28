@@ -18,6 +18,7 @@ import akka.pattern._
 import akka.stream.ActorMaterializer
 import akka.stream.scaladsl.Flow
 import akka.util.Timeout
+import ch.megard.akka.http.cors.scaladsl.model.HttpOriginMatcher
 import ch.megard.akka.http.cors.scaladsl.CorsDirectives
 import ch.megard.akka.http.cors.scaladsl.settings.CorsSettings
 import kamon.Kamon
@@ -54,7 +55,7 @@ class WebService(system: ActorSystem, cache: Cache, compilerManager: ActorRef) {
   val log                   = LoggerFactory.getLogger(getClass)
 
   val corsSettings =
-    CorsSettings.defaultSettings.withAllowedOrigins(HttpOriginRange(Config.corsOrigins.map(HttpOrigin(_)): _*))
+    CorsSettings.defaultSettings.withAllowedOrigins(HttpOriginMatcher(Config.corsOrigins.map(HttpOrigin(_)): _*))
 
   type ParamValidator = Map[String, Validator]
   val embedValidator: ParamValidator = Map(

@@ -20,8 +20,8 @@ object Settings {
     val scalatest     = "3.0.3"
     val macroParadise = "2.1.0"
     val kindProjector = "0.9.6"
-    val akka          = "2.5.16"
-    val akkaHttp      = "10.1.1"
+    val akka          = "2.5.32"
+    val akkaHttp      = "10.1.15"
     val upickle       = "0.4.4"
     val ace           = "1.2.2"
     val dom           = "0.9.8"
@@ -61,6 +61,7 @@ object Settings {
     "com.google.code.gson"       % "gson"                % "2.8.9",
     "com.google.guava"           % "guava"               % "33.7.2-jre",
     "com.google.protobuf"        % "protobuf-java"       % "3.25.9",
+    "org.apache.commons"         % "commons-lang3"       % "3.18.0",
     "org.codehaus.plexus"        % "plexus-utils"        % "3.6.1"
   )
 }

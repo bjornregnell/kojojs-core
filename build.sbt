@@ -170,7 +170,7 @@ lazy val router = (project in file("router"))
       "org.webjars.npm"       % "js-sha1"         % "0.4.0",
       "com.lihaoyi"           %% "upickle"        % versions.upickle,
       "com.github.marklister" %% "base64"         % versions.base64,
-      "ch.megard"             %% "akka-http-cors" % "0.3.0",
+      "ch.megard"             %% "akka-http-cors" % "0.4.3",
       "com.typesafe.akka"     %% "akka-testkit"   % versions.akka % "test",
       "org.scalatest"         %% "scalatest"      % versions.scalatest % "test"
     ) ++ kamon ++ akka ++ logging,
