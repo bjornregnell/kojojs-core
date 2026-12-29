@@ -2,10 +2,11 @@ package scalafiddle.router
 
 import java.net.InetAddress
 
-import akka.http.scaladsl.model.RemoteAddress
-import org.scalatest.{Matchers, WordSpec}
+import org.apache.pekko.http.scaladsl.model.RemoteAddress
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
 
-class VisitorAddressSpec extends WordSpec with Matchers {
+class VisitorAddressSpec extends AnyWordSpec with Matchers {
   def ip(s: String)     = InetAddress.getByName(s)
   def remote(s: String) = RemoteAddress(ip(s))
   val proxies           = VisitorAddress.parse("127.0.0.1, ::1")
